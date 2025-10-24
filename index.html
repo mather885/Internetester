@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>网速测试工具</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Courier New', monospace;
+    }
+    
+    body {
+      background-color: #000;
+      color: #0f0;
+      padding: 20px;
+      line-height: 1.6;
+    }
+    
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 2px solid #0f0;
+    }
+    
+    h1, h2, h3 {
+      color: #0f0;
+      margin-bottom: 15px;
+    }
+    
+    .status {
+      margin: 20px 0;
+      padding: 15px;
+      background-color: #111;
+      border: 1px solid #0f0;
+    }
+    
+    .btn {
+      display: inline-block;
+      background-color: #0f0;
+      color: #000;
+      border: none;
+      padding: 10px 20px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 10px 0;
+      text-decoration: none;
+    }
+    
+    .btn:hover {
+      background-color: #3f3;
+    }
+    
+    .result {
+      margin: 20px 0;
+      padding: 15px;
+      background-color: #111;
+      border: 1px solid #0f0;
+      display: none;
+    }
+    
+    .progress {
+      width: 100%;
+      height: 20px;
+      background-color: #111;
+      border: 1px solid #0f0;
+      margin: 10px 0;
+      overflow: hidden;
+    }
+    
+    .progress-bar {
+      height: 100%;
+      background-color: #0f0;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    
+    .history {
+      margin: 20px 0;
+      padding: 15px;
+      background-color: #111;
+      border: 1px solid #0f0;
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 15px 0;
+    }
+    
+    table, th, td {
+      border: 1px solid #0f0;
+      padding: 8px;
+      text-align: left;
+    }
+    
+    th {
+      background-color: #222;
+    }
+    
+    .faq {
+      margin: 20px 0;
+    }
+    
+    .faq-item {
+      margin-bottom: 15px;
+      padding: 15px;
+      background-color: #111;
+      border: 1px solid #0f0;
+    }
+    
+    footer {
+      text-align: center;
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 2px solid #0f0;
+      color: #0f0;
+    }
+    
+    /* 动画效果 */
+    @keyframes blink {
+      0% { opacity: 1; }
+      50% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    
+    .blink {
+      animation: blink 1s infinite;
+    }
+    
+    /* 数据包动画 */
+    .packet {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background-color: #0f0;
+      margin: 0 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>=== 网速测试工具 ===</h1>
+      <p>快速、准确地测量您的网络性能</p>
+    </header>
+    
+    <main>
+      <section class="status">
+        <h2>状态: <span id="current-status">就绪</span></h2>
+        <p id="status-message">点击下方按钮开始测试您的网络速度</p>
+        
+        <div class="progress">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        
+        <p>进度: <span id="progress-text">0%</span></p>
+        
+        <div id="packet-animation" style="margin: 10px 0;">
+          <!-- 数据包动画将在这里动态生成 -->
+        </div>
+        
+        <button id="start-test" class="btn">开始测试</button>
+        <button id="cancel-test" class="btn" style="display: none; background-color: #f00; color: #fff;">取消测试</button>
+      </section>
+      
+      <section class="result" id="test-result">
+        <h2>=== 测试结果 ===</h2>
+        
+        <div>
+          <h3>下载速度: <span id="download-speed">0.00</span> Mbps</h3>
+          <div class="progress">
+            <div id="download-bar" class="progress-bar"></div>
+          </div>
+        </div>
+        
+        <div>
+          <h3>上传速度: <span id="upload-speed">0.00</span> Mbps</h3>
+          <div class="progress">
+            <div id="upload-bar" class="progress-bar"></div>
+          </div>
+        </div>
+        
+        <div>
+          <h3>延迟: <span id="latency">0</span> ms</h3>
+          <div class="progress">
+            <div id="latency-bar" class="progress-bar"></div>
+          </div>
+        </div>
+        
+        <div>
+          <h3>网络质量: <span id="quality-rating">良好</span></h3>
+          <p id="quality-description">您的网络连接稳定，适合大多数在线活动。</p>
+        </div>
+        
+        <div>
+          <h3>测试详情</h3>
+          <p>测试时间: <span id="test-time">2023-07-21 15:30:45</span></p>
+          <p>IP地址: <span id="ip-address">192.168.1.1</span></p>
+          <p>网络类型: <span id="network-type">Wi-Fi</span></p>
+        </div>
+      </section>
+      
+      <section class="history">
+        <h2>=== 测试历史 ===</h2>
+        
+        <div id="history-empty" style="display: block;">
+          <p>暂无测试历史记录</p>
+        </div>
+        
+        <div id="history-table" style="display: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>下载速度 (Mbps)</th>
+                <th>上传速度 (Mbps)</th>
+                <th>延迟 (ms)</th>
+                <th>网络质量</th>
+              </tr>
+            </thead>
+            <tbody id="history-body">
+              <!-- 历史记录将通过JavaScript动态添加 -->
+            </tbody>
+          </table>
+        </div>
+        
+        <button id="clear-history" class="btn" style="background-color: #f00; color: #fff; display: none;">清除历史记录</button>
+      </section>
+      
+      <section class="faq">
+        <h2>=== 常见问题 ===</h2>
+        
+        <div class="faq-item">
+          <h3>什么是网速测试？</h3>
+          <p>网速测试是一种测量您的互联网连接速度的方法。它通常测量三个关键指标：下载速度、上传速度和延迟（ping）。这些指标可以帮助您了解您的网络性能。</p>
+        </div>
+        
+        <div class="faq-item">
+          <h3>下载速度和上传速度有什么区别？</h3>
+          <p>下载速度是指从互联网下载数据到您的设备的速度，这影响网页加载、视频流、文件下载等。上传速度是指从您的设备上传数据到互联网的速度，这影响文件上传、视频通话、在线游戏等。</p>
+        </div>
+        
+        <div class="faq-item">
+          <h3>什么是延迟（Ping）？</h3>
+          <p>延迟（通常称为Ping）是指数据从您的设备发送到服务器并返回所需的时间，以毫秒（ms）为单位。较低的延迟对于在线游戏、视频通话和实时应用程序至关重要。</p>
+        </div>
+      </section>
+    </main>
+    
+    <footer>
+      <p>=== 网速测试工具 ===</p>
+      <p>© 2023 版权所有</p>
+    </footer>
+  </div>
+
+  <script>
+    // 全局变量
+    let testInProgress = false;
+    let testResults = [];
+    
+    // DOM 元素
+    const startTestBtn = document.getElementById('start-test');
+    const cancelTestBtn = document.getElementById('cancel-test');
+    const clearHistoryBtn = document.getElementById('clear-history');
+    
+    const currentStatusElement = document.getElementById('current-status');
+    const statusMessageElement = document.getElementById('status-message');
+    const progressBarElement = document.getElementById('progress-bar');
+    const progressTextElement = document.getElementById('progress-text');
+    const packetAnimationElement = document.getElementById('packet-animation');
+    
+    const testResultSection = document.getElementById('test-result');
+    const downloadSpeedElement = document.getElementById('download-speed');
+    const uploadSpeedElement = document.getElementById('upload-speed');
+    const latencyElement = document.getElementById('latency');
+    const downloadBarElement = document.getElementById('download-bar');
+    const uploadBarElement = document.getElementById('upload-bar');
+    const latencyBarElement = document.getElementById('latency-bar');
+    const qualityRatingElement = document.getElementById('quality-rating');
+    const qualityDescriptionElement = document.getElementById('quality-description');
+    
+    const testTimeElement = document.getElementById('test-time');
+    const ipAddressElement = document.getElementById('ip-address');
+    const networkTypeElement = document.getElementById('network-type');
+    
+    const historyEmptyElement = document.getElementById('history-empty');
+    const historyTableElement = document.getElementById('history-table');
+    const historyBodyElement = document.getElementById('history-body');
+    
+    // 测试文件 URL（使用公共 CDN 文件）
+    const testFiles = {
+      small: 'https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js',
+      medium: 'https://cdn.jsdelivr.net/npm/tailwindcss@3.3.3/dist/tailwind.min.css',
+      large: 'https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css'
+    };
+    
+    // 初始化
+    function init() {
+      // 加载历史记录
+      loadHistory();
+      
+      // 更新历史记录 UI
+      updateHistoryUI();
+      
+      // 获取并显示设备信息
+      updateDeviceInfo();
+      
+      // 添加事件监听器
+      startTestBtn.addEventListener('click', startTest);
+      cancelTestBtn.addEventListener('click', cancelTest);
+      clearHistoryBtn.addEventListener('click', clearHistory);
+    }
+    
+    // 更新设备信息
+    function updateDeviceInfo() {
+      // 获取 IP 地址（模拟）
+      ipAddressElement.textContent = '192.168.1.1';
+      
+      // 获取网络类型
+      if (navigator.connection && navigator.connection.effectiveType) {
+        networkTypeElement.textContent = navigator.connection.effectiveType;
+      } else {
+        networkTypeElement.textContent = '未知';
+      }
+    }
+    
+    // 开始测试
+    function startTest() {
+      if (testInProgress) return;
+      
+      testInProgress = true;
+      
+      // 更新 UI
+      startTestBtn.style.display = 'none';
+      cancelTestBtn.style.display = 'inline-block';
+      testResultSection.style.display = 'none';
+      
+      currentStatusElement.textContent = '测试中';
+      currentStatusElement.className = 'blink';
+      
+      // 重置进度
+      updateProgress(0, '准备测试...');
+      
+      // 清空数据包动画
+      packetAnimationElement.innerHTML = '';
+      
+      // 执行测试步骤
+      runTestSequence();
+    }
+    
+    // 取消测试
+    function cancelTest() {
+      testInProgress = false;
+      
+      // 更新 UI
+      startTestBtn.style.display = 'inline-block';
+      cancelTestBtn.style.display = 'none';
+      
+      currentStatusElement.textContent = '已取消';
+      currentStatusElement.className = '';
+      statusMessageElement.textContent = '测试已取消，点击下方按钮重新开始';
+      
+      // 重置进度
+      updateProgress(0, '0%');
+      
+      // 清空数据包动画
+      packetAnimationElement.innerHTML = '';
+    }
+    
+    // 运行测试序列
+    async function runTestSequence() {
+      try {
+        // 1. 测试延迟
+        updateProgress(20, '测试延迟...');
+        const latency = await testLatency();
+        updateProgress(30, '延迟测试完成');
+        
+        // 2. 测试下载速度
+        updateProgress(40, '测试下载速度...');
+        const downloadSpeed = await testDownloadSpeed();
+        updateProgress(70, '下载速度测试完成');
+        
+        // 3. 测试上传速度
+        updateProgress(80, '测试上传速度...');
+        const uploadSpeed = await testUploadSpeed();
+        updateProgress(100, '上传速度测试完成');
+        
+        // 4. 完成测试
+        completeTest(latency, downloadSpeed, uploadSpeed);
+      } catch (error) {
+        console.error('测试出错:', error);
+        
+        // 显示错误信息
+        alert('测试过程中出现错误，请重试。');
+        
+        // 重置测试状态
+        cancelTest();
+      }
+    }
+    
+    // 测试延迟
+    async function testLatency() {
+      return new Promise((resolve, reject) => {
+        let totalLatency = 0;
+        let testCount = 0;
+        const maxTests = 5;
+        
+        // 更新状态
+        statusMessageElement.textContent = '正在测试延迟...';
+        
+        // 多次测试取平均值
+        function runLatencyTest() {
+          if (!testInProgress) {
+            reject(new Error('测试已取消'));
+            return;
+          }
+          
+          if (testCount >= maxTests) {
+            const averageLatency = Math.round(totalLatency / maxTests);
+            latencyElement.textContent = averageLatency;
+            
+            // 更新延迟进度条
+            const latencyPercentage = Math.min(100, 100 - (averageLatency / 5));
+            latencyBarElement.style.width = `${latencyPercentage}%`;
+            
+            resolve(averageLatency);
+            return;
+          }
+          
+          // 创建数据包动画
+          createPacketAnimation('left');
+          
+          // 发送请求测量延迟
+          const startTime = performance.now();
+          const xhr = new XMLHttpRequest();
+          
+          xhr.onload = function() {
+            if (!testInProgress) return;
+            
+            const endTime = performance.now();
+            const latency = endTime - startTime;
+            
+            totalLatency += latency;
+            testCount++;
+            
+            // 更新实时显示
+            latencyElement.textContent = Math.round(latency);
+            
+            // 更新状态
+            statusMessageElement.textContent = `正在测试延迟... (${testCount}/${maxTests})`;
+            
+            // 继续下一次测试
+            setTimeout(runLatencyTest, 500);
+          };
+          
+          xhr.onerror = function() {
+            reject(new Error('延迟测试失败'));
+          };
+          
+          // 使用随机参数避免缓存
+          xhr.open('GET', `${testFiles.small}?cache=${Math.random()}`, true);
+          xhr.send();
+        }
+        
+        // 开始测试
+        runLatencyTest();
+      });
+    }
+    
+    // 测试下载速度
+    async function testDownloadSpeed() {
+      return new Promise((resolve, reject) => {
+        let totalSize = 0;
+        let totalTime = 0;
+        let testCount = 0;
+        const testFilesList = [testFiles.small, testFiles.medium, testFiles.large];
+        
+        // 更新状态
+        statusMessageElement.textContent = '正在测试下载速度...';
+        
+        function runDownloadTest() {
+          if (!testInProgress) {
+            reject(new Error('测试已取消'));
+            return;
+          }
+          
+          if (testCount >= testFilesList.length) {
+            const averageSpeed = (totalSize * 8) / (totalTime / 1000) / 1024 / 1024; // Mbps
+            downloadSpeedElement.textContent = averageSpeed.toFixed(2);
+            
+            // 更新下载进度条
+            const speedPercentage = Math.min(100, averageSpeed / 10);
+            downloadBarElement.style.width = `${speedPercentage}%`;
+            
+            resolve(averageSpeed);
+            return;
+          }
+          
+          // 创建数据包动画
+          createPacketAnimation('left');
+          
+          // 下载文件
+          const fileUrl = testFilesList[testCount];
+          const startTime = performance.now();
+          const xhr = new XMLHttpRequest();
+          
+          xhr.onload = function() {
+            if (!testInProgress) return;
+            
+            const endTime = performance.now();
+            const duration = endTime - startTime;
+            const fileSize = xhr.responseText.length;
+            
+            totalSize += fileSize;
+            totalTime += duration;
+            testCount++;
+            
+            // 计算当前速度
+            const currentSpeed = (fileSize * 8) / (duration / 1000) / 1024 / 1024; // Mbps
+            downloadSpeedElement.textContent = currentSpeed.toFixed(2);
+            
+            // 更新状态
+            statusMessageElement.textContent = `正在测试下载速度... (${testCount}/${testFilesList.length})`;
+            
+            // 更新进度
+            const progress = 40 + (testCount / testFilesList.length) * 30; // 40% to 70%
+            updateProgress(progress, `测试下载速度... (${testCount}/${testFilesList.length})`);
+            
+            // 继续下一次测试
+            setTimeout(runDownloadTest, 300);
+          };
+          
+          xhr.onerror = function() {
+            reject(new Error('下载测试失败'));
+          };
+          
+          xhr.open('GET', `${fileUrl}?cache=${Math.random()}`, true);
+          xhr.send();
+        }
+        
+        // 开始测试
+        runDownloadTest();
+      });
+    }
+    
+    // 测试上传速度
+    async function testUploadSpeed() {
+      return new Promise((resolve, reject) => {
+        let totalSize = 0;
+        let totalTime = 0;
+        let testCount = 0;
+        const testSizes = [100 * 1024, 500 * 1024, 1024 * 1024]; // 100KB, 500KB, 1MB
+        
+        // 更新状态
+        statusMessageElement.textContent = '正在测试上传速度...';
+        
+        function runUploadTest() {
+          if (!testInProgress) {
+            reject(new Error('测试已取消'));
+            return;
+          }
+          
+          if (testCount >= testSizes.length) {
+            const averageSpeed = (totalSize * 8) / (totalTime / 1000) / 1024 / 1024; // Mbps
+            uploadSpeedElement.textContent = averageSpeed.toFixed(2);
+            
+            // 更新上传进度条
+            const speedPercentage = Math.min(100, averageSpeed / 5);
+            uploadBarElement.style.width = `${speedPercentage}%`;
+            
+            resolve(averageSpeed);
+            return;
+          }
+          
+          // 创建数据包动画
+          createPacketAnimation('right');
+          
+          // 创建随机数据
+          const dataSize = testSizes[testCount];
+          const data = new Uint8Array(dataSize);
+          window.crypto.getRandomValues(data);
+          const formData = new FormData();
+          formData.append('file', new Blob([data], { type: 'application/octet-stream' }));
+          
+          // 上传数据
+          const startTime = performance.now();
+          const xhr = new XMLHttpRequest();
+          
+          xhr.onload = function() {
+            if (!testInProgress) return;
+            
+            const endTime = performance.now();
+            const duration = endTime - startTime;
+            
+            totalSize += dataSize;
+            totalTime += duration;
+            testCount++;
+            
+            // 计算当前速度
+            const currentSpeed = (dataSize * 8) / (duration / 1000) / 1024 / 1024; // Mbps
+            uploadSpeedElement.textContent = currentSpeed.toFixed(2);
+            
+            // 更新状态
+            statusMessageElement.textContent = `正在测试上传速度... (${testCount}/${testSizes.length})`;
+            
+            // 更新进度
+            const progress = 70 + (testCount / testSizes.length) * 20; // 70% to 90%
+            updateProgress(progress, `测试上传速度... (${testCount}/${testSizes.length})`);
+            
+            // 继续下一次测试
+            setTimeout(runUploadTest, 300);
+          };
+          
+          xhr.onerror = function() {
+            reject(new Error('上传测试失败'));
+          };
+          
+          // 使用公共测试服务
+          xhr.open('POST', 'https://httpbin.org/post', true);
+          xhr.send(formData);
+        }
+        
+        // 开始测试
+        runUploadTest();
+      });
+    }
+    
+    // 完成测试
+    function completeTest(latency, downloadSpeed, uploadSpeed) {
+      if (!testInProgress) return;
+      
+      testInProgress = false;
+      
+      // 更新进度
+      updateProgress(100, '测试完成');
+      
+      // 计算网络质量评分
+      const qualityScore = calculateQualityScore(latency, downloadSpeed, uploadSpeed);
+      
+      // 记录测试时间
+      const now = new Date();
+      const testTime = now.toLocaleString();
+      testTimeElement.textContent = testTime;
+      
+      // 保存测试结果
+      const result = {
+        time: testTime,
+        timestamp: now.getTime(),
+        download: downloadSpeed,
+        upload: uploadSpeed,
+        latency: latency,
+        quality: qualityScore
+      };
+      
+      saveResult(result);
+      
+      // 更新历史记录 UI
+      updateHistoryUI();
+      
+      // 更新 UI
+      startTestBtn.style.display = 'inline-block';
+      cancelTestBtn.style.display = 'none';
+      
+      currentStatusElement.textContent = '测试完成';
+      currentStatusElement.className = '';
+      statusMessageElement.textContent = '测试已完成，结果如下';
+      
+      // 显示结果区域
+      testResultSection.style.display = 'block';
+      
+      // 清空数据包动画
+      packetAnimationElement.innerHTML = '';
+    }
+    
+    // 计算网络质量评分
+    function calculateQualityScore(latency, downloadSpeed, uploadSpeed) {
+      // 权重：延迟 30%，下载速度 40%，上传速度 30%
+      const latencyScore = Math.max(0, Math.min(100, 100 - (latency / 5)));
+      const downloadScore = Math.max(0, Math.min(100, downloadSpeed / 10));
+      const uploadScore = Math.max(0, Math.min(100, uploadSpeed / 5));
+      
+      const qualityScore = Math.round((latencyScore * 0.3) + (downloadScore * 0.4) + (uploadScore * 0.3));
+      
+      // 更新质量评估
+      if (qualityScore >= 90) {
+        qualityRatingElement.textContent = '优秀';
+        qualityDescriptionElement.textContent = '您的网络连接非常出色，适合所有在线活动，包括4K视频流和大型在线游戏。';
+      } else if (qualityScore >= 70) {
+        qualityRatingElement.textContent = '良好';
+        qualityDescriptionElement.textContent = '您的网络连接稳定，适合高清视频流、在线游戏和大文件下载。';
+      } else if (qualityScore >= 50) {
+        qualityRatingElement.textContent = '一般';
+        qualityDescriptionElement.textContent = '您的网络连接基本满足日常使用，但可能在高清视频或大型游戏时遇到问题。';
+      } else {
+        qualityRatingElement.textContent = '较差';
+        qualityDescriptionElement.textContent = '您的网络连接较慢，可能需要升级或检查网络设置。';
+      }
+      
+      return qualityScore;
+    }
+    
+    // 更新进度
+    function updateProgress(percentage, text) {
+      if (!testInProgress) return;
+      
+      progressBarElement.style.width = `${percentage}%`;
+      progressTextElement.textContent = `${Math.round(percentage)}%`;
+      statusMessageElement.textContent = text;
+    }
+    
+    // 创建数据包动画
+    function createPacketAnimation(direction) {
+      // 创建数据包
+      const packet = document.createElement('div');
+      packet.className = 'packet';
+      
+      // 添加到动画容器
+      packetAnimationElement.appendChild(packet);
+      
+      // 设置动画
+      if (direction === 'left') {
+        packet.style.animation = 'moveRight 1s linear forwards';
+      } else {
+        packet.style.animation = 'moveLeft 1s linear forwards';
+      }
+      
+      // 动画结束后移除元素
+      setTimeout(() => {
+        packet.remove();
+      }, 1000);
+    }
+    
+    // 保存测试结果
+    function saveResult(result) {
+      // 获取现有历史记录
+      let history = JSON.parse(localStorage.getItem('speedTestHistory') || '[]');
+      
+      // 添加新结果
+      history.unshift(result);
+      
+      // 限制历史记录数量（最多20条）
+      if (history.length > 20) {
+        history = history.slice(0, 20);
+      }
+      
+      // 保存到本地存储
+      localStorage.setItem('speedTestHistory', JSON.stringify(history));
+      
+      // 更新测试结果数组
+      testResults = history;
+    }
+    
+    // 加载历史记录
+    function loadHistory() {
+      const history = JSON.parse(localStorage.getItem('speedTestHistory') || '[]');
+      testResults = history;
+    }
+    
+    // 更新历史记录 UI
+    function updateHistoryUI() {
+      if (testResults.length === 0) {
+        historyEmptyElement.style.display = 'block';
+        historyTableElement.style.display = 'none';
+        clearHistoryBtn.style.display = 'none';
+        return;
+      }
+      
+      historyEmptyElement.style.display = 'none';
+      historyTableElement.style.display = 'block';
+      clearHistoryBtn.style.display = 'inline-block';
+      
+      // 清空历史记录表格
+      historyBodyElement.innerHTML = '';
+      
+      // 添加历史记录
+      testResults.forEach(result => {
+        const row = document.createElement('tr');
+        
+        // 格式化时间
+        const time = new Date(result.timestamp).toLocaleString();
+        
+        // 确定网络质量等级
+        let qualityLevel;
+        if (result.quality >= 90) {
+          qualityLevel = '优秀';
+        } else if (result.quality >= 70) {
+          qualityLevel = '良好';
+        } else if (result.quality >= 50) {
+          qualityLevel = '一般';
+        } else {
+          qualityLevel = '较差';
+        }
+        
+        // 设置行内容
+        row.innerHTML = `
+          <td>${time}</td>
+          <td>${result.download.toFixed(2)}</td>
+          <td>${result.upload.toFixed(2)}</td>
+          <td>${result.latency}</td>
+          <td>${qualityLevel}</td>
+        `;
+        
+        historyBodyElement.appendChild(row);
+      });
+    }
+    
+    // 清除历史记录
+    function clearHistory() {
+      if (confirm('确定要清除所有测试历史记录吗？')) {
+        localStorage.removeItem('speedTestHistory');
+        testResults = [];
+        updateHistoryUI();
+      }
+    }
+    
+    // 添加动画关键帧
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes moveRight {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+      }
+      
+      @keyframes moveLeft {
+        0% { transform: translateX(100%); }
+        100% { transform: translateX(-100%); }
+      }
+    `;
+    document.head.appendChild(style);
+    
+    // 页面加载完成后初始化
+    window.addEventListener('load', init);
+  </script>
+</body>
+</html>
